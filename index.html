@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Taaza Indian Bistro — Split the Bill</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#f6f1ea;color:#222}
+.wrap{max-width:760px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:28px;margin:8px 0 4px}.sub{color:#555;margin:0 0 16px}
+.card{background:#fff;border:1px solid #e3d9cc;border-radius:14px;padding:16px;margin:14px 0;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.totals{display:flex;gap:12px;flex-wrap:wrap}.totals div{flex:1;min-width:120px;background:#faf6f0;border-radius:10px;padding:10px;text-align:center}
+.totals b{display:block;font-size:18px}
+h2{font-size:19px;margin:6px 0 10px}h3{font-size:16px;margin:16px 0 6px;color:#6b3a1f}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #f0e9df}
+.row:last-child{border-bottom:none}.item{flex:1}.price{color:#555;font-size:14px}.left{color:#888;font-size:13px}
+.stepper{display:flex;align-items:center;gap:8px}.stepper button{width:34px;height:34px;border-radius:50%;border:1px solid #c9b8a3;background:#fff;font-size:18px;cursor:pointer}
+.stepper button:disabled{opacity:.35;cursor:not-allowed}.qty{min-width:20px;text-align:center;font-weight:700}
+label{font-weight:700;display:block;margin-bottom:6px}input[type=text]{width:100%;padding:12px;border:1px solid #c9b8a3;border-radius:10px;font-size:16px}
+.summary{font-size:16px;line-height:1.7}.summary b{float:right}
+.btn{display:block;width:100%;text-align:center;padding:14px;border-radius:12px;border:none;font-size:17px;font-weight:700;cursor:pointer;margin-top:10px;text-decoration:none}
+.venmo{background:#008cff;color:#fff}.formbtn{background:#222;color:#fff}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.hl{background:#ffe600;color:#000;padding:10px;border-radius:8px;font-weight:700;text-align:center}
+.note{color:#666;font-size:14px}.paid-entry{padding:10px 0;border-bottom:1px solid #eee}
+.strike{text-decoration:line-through}.amount{font-weight:800;float:right}
+.err{color:#b00020;font-weight:600;min-height:20px}
+.progress{height:20px;background:#e8e0d4;border-radius:10px;overflow:hidden}
+.progress-fill{height:100%;background:#2e7d32;width:0%;transition:width .3s}
+</style></head><body><div class="wrap">
+<h1>Taaza Indian Bistro — Split the Bill</h1>
+<p class="sub">Saturday, December 5, 2026 &middot; Pay Miral &middot; <a href="receipt.jpg" target="_blank">View receipt</a></p>
+<div class="card totals">
+<div>Items<b>$165.60</b></div><div>Tax<b>$11.17</b></div><div>Tip<b>$0.00</b></div><div>All-in<b>$176.77</b></div>
+<div>Collected<b id="collected">$0.00</b></div><div>Still to go<b id="togo">$176.77</b></div>
+</div>
+<div class="card" style="padding:14px 16px">
+<div class="progress"><div class="progress-fill" id="progFill"></div></div>
+<p class="note" style="margin:8px 0 0;text-align:center" id="progText">0% collected · $176.77 still to go</p>
+</div>
+<div class="card"><label for="name">Your name (required)</label>
+<input type="text" id="name" placeholder="Your name" autocomplete="name">
+<p class="err" id="nameErr"></p>
+<h2>Pick what you had</h2><div id="pickers"></div></div>
+<div class="card summary">
+<div>Your items <b id="sItems">$0.00</b></div>
+<div>Tax <b id="sTax">$0.00</b></div>
+<div>Tip share <b id="sTip">$0.00</b></div>
+<div style="border-top:2px solid #222;margin-top:8px;padding-top:8px">YOUR TOTAL <b id="sTotal">$0.00</b></div></div>
+<div class="card"><h2>Pay Miral</h2>
+<p>Only click one of the 3 options below. Each one sends your payment details automatically.</p>
+<button class="btn venmo" id="payBtn" disabled>Pay with Venmo (@miral55)</button>
+<button class="btn formbtn" id="alreadyPaidBtn" disabled>Already paid</button>
+<button class="btn formbtn" id="inPersonBtn" disabled>Pay in person</button>
+<p class="note" id="formNote"></p><p class="err" id="payErr"></p></div>
+<div class="card"><h2>Paid so far</h2><div id="paidList"><p class="note">No payments recorded yet.</p></div></div>
+</div>
+<iframe name="bgFrame" style="display:none" title="form submit"></iframe>
+<form id="bgForm" method="POST" action="https://docs.google.com/forms/d/e/1FAIpQLSdjrkUDpfExZIjPN1bdrOsUiDL-bqtPOEa4LDPq4oZfdTwRWw/formResponse" target="bgFrame" style="display:none">
+<input type="hidden" name="entry.477901955" id="bgName">
+<input type="hidden" name="entry.1364495971" id="bgDetails">
+<input type="hidden" name="entry.1841284771" id="bgTotal">
+<input type="hidden" name="fvv" value="1">
+</form>
+<script>
+// ===== CONFIG =====
+const VENMO_USER = "miral55";
+const ITEMS_TOTAL = 165.60, TAX_TOTAL = 11.17, TIP_TOTAL = 0.00, ALL_IN = 176.77;
+const ITEMS = [
+ // Food — 9 pickers
+ {id:"lunch-buffet",cat:"food",name:"Lunch Buffet",price:14.05,qty:2},
+ {id:"plain-dosa",cat:"food",name:"Plain Dosa",price:9.00,qty:1},
+ {id:"cheese-dosa",cat:"food",name:"Cheese Dosa",price:12.00,qty:3},
+ {id:"k-cheese-dosa",cat:"food",name:"K-Cheese Dosa",price:6.00,qty:1},
+ {id:"k-chs-naan",cat:"food",name:"K-Chs Naan",price:4.00,qty:1},
+ {id:"cheese-naan",cat:"food",name:"Cheese Naan",price:4.00,qty:2},
+ {id:"chic-lollipop",cat:"food",name:"Chic Lollipop",price:10.00,qty:1},
+ {id:"butter-naan",cat:"food",name:"Butter Naan",price:3.00,qty:1},
+ {id:"crispy-okra",cat:"food",name:"Crispy Okra",price:5.00,qty:1},
+ // Drinks — 4 pickers
+ {id:"drink-1947",cat:"drink",name:"1947",price:4.00,qty:2},
+ {id:"nobilo-sauv-blanc",cat:"drink",name:"Btl Nobilo Sauv Blanc",price:30.00,qty:1},
+ {id:"diet-coke",cat:"drink",name:"Diet Coke",price:2.50,qty:1},
+ {id:"pinot-grigio",cat:"drink",name:"Btl SC Pinot Grigio",price:16.00,qty:1},
+];
+const picks = {}; ITEMS.forEach(i=>picks[i.id]=0);
+const paidQty = {}; ITEMS.forEach(i=>paidQty[i.id]=0);
+let paid = []; // {key,name,items:[{name,qty,cat}],amount}
+// Base paid entries baked in from form responses (Muse updates this as payments land)
+paid.forEach(p=>p.items.forEach(x=>{const it=ITEMS.find(i=>i.name===x.name); if(it) paidQty[it.id]+=x.qty;}));
+const $=id=>document.getElementById(id), money=n=>"$"+n.toFixed(2), cents=n=>Math.round(n*100)/100;
+function remaining(i){return i.qty-paidQty[i.id]}
+function pickedItems(){return ITEMS.filter(i=>picks[i.id]>0).map(i=>({name:i.name,qty:picks[i.id],cat:i.cat,price:i.price}))}
+function calc(){const items=pickedItems().reduce((s,p)=>s+p.price*p.qty,0);const tax=cents(items/ITEMS_TOTAL*TAX_TOTAL);const tip=cents(items/ITEMS_TOTAL*TIP_TOTAL);return{items:cents(items),tax,tip,total:cents(cents(items)+tax+tip)}}
+function paymentDetails(name,sel,c,method){return ["Name: "+name,"Items: "+sel.map(x=>`${x.qty}x ${x.name} (${money(x.price)})`).join(", "),"Items subtotal: "+money(c.items),"Tax: "+money(c.tax),"Tip: "+money(c.tip),"Total paid: "+money(c.total),"Payment method: "+method].join("\n")}
+// One-click: send the payment details to the Google Form in the background
+// (hidden form POST to the form's response endpoint), so paying also records
+// the payment without a second step.
+function submitDetailsInBackground(name,sel,c,method){
+ $("bgName").value=name;
+ $("bgDetails").value=paymentDetails(name,sel,c,method);
+ $("bgTotal").value=c.total.toFixed(2);
+ $("bgForm").submit();
+}
+function renderPickers(){
+ const el=$("pickers"); el.innerHTML="";
+ [["food","Food"],["drink","Drinks"]].forEach(([cat,label])=>{
+  const h=document.createElement("h3");h.textContent=label;el.appendChild(h);
+  ITEMS.filter(i=>i.cat===cat).forEach(i=>{
+   const r=document.createElement("div");r.className="row";
+   const soldOut=remaining(i)===0;
+   r.innerHTML=`<div class="item"><span${soldOut?' class="strike"':""}>${i.name} <span class="price">${money(i.price)}</span></span><br><span class="left">${remaining(i)} of ${i.qty} left</span></div>`;
+   const st=document.createElement("div");st.className="stepper";
+   const minus=document.createElement("button");minus.textContent="-";minus.disabled=picks[i.id]<=0;
+   minus.onclick=()=>{picks[i.id]--;render()};
+   const q=document.createElement("span");q.className="qty";q.textContent=picks[i.id];
+   const plus=document.createElement("button");plus.textContent="+";plus.disabled=picks[i.id]>=remaining(i);
+   plus.onclick=()=>{if(picks[i.id]<remaining(i))picks[i.id]++;render()};
+   st.append(minus,q,plus);r.appendChild(st);el.appendChild(r);});
+ });
+}
+function renderPaid(){
+ const el=$("paidList");
+ if(!paid.length){el.innerHTML='<p class="note">No payments recorded yet.</p>';}
+ else el.innerHTML=paid.map(p=>{
+  const coversBoth=p.items.some(x=>x.cat==="food")&&p.items.some(x=>x.cat==="drink");
+  const cls=coversBoth?' class="strike"':"";
+  const items=p.items.map(x=>`${x.qty} ${x.name}`).join(" · ");
+  const method=p.method?` (${p.method})`:"";
+  return `<div class="paid-entry"><span${cls}><b>${p.name}</b>${method}<br>${items}</span><span class="amount">${money(p.amount)}</span></div>`;}).join("");
+ const collected=cents(paid.reduce((s,p)=>s+p.amount,0));
+ $("collected").textContent=money(collected); $("togo").textContent=money(cents(ALL_IN-collected));
+ const pct=collected/ALL_IN*100;
+ $("progFill").style.width=pct+"%";
+ $("progText").textContent=Math.round(pct)+"% collected · "+money(cents(ALL_IN-collected))+" still to go";
+}
+function render(){
+ renderPickers(); renderPaid();
+ const c=calc();
+ $("sItems").textContent=money(c.items);$("sTax").textContent=money(c.tax);
+ $("sTip").textContent=money(c.tip);$("sTotal").textContent=money(c.total);
+ const has=c.items>0; $("payBtn").disabled=!has; $("alreadyPaidBtn").disabled=!has; $("inPersonBtn").disabled=!has;
+ $("formNote").textContent="";
+}
+function recordPayment(name,sel,c,method){
+ const key=name.toLowerCase(); const ex=paid.find(p=>p.key===key);
+ sel.forEach(p=>{const it=ITEMS.find(i=>i.name===p.name);paidQty[it.id]+=p.qty;});
+ if(ex){ sel.forEach(p=>{const e=ex.items.find(x=>x.name===p.name); if(e)e.qty+=p.qty; else ex.items.push({...p});}); ex.amount=cents(ex.amount+c.total); ex.method=method; }
+ else paid.push({key,name,items:sel.map(p=>({...p})),amount:c.total,method});
+ ITEMS.forEach(i=>picks[i.id]=0); render();
+}
+$("payBtn").onclick=()=>{
+ const c=calc(); if(c.items<=0){$("payErr").textContent="Pick at least one item first.";return}
+ const name=$("name").value.trim(); if(!name){$("nameErr").textContent="Please enter your name.";$("name").focus();return}
+ $("nameErr").textContent=""; $("payErr").textContent="";
+ const sel=pickedItems();
+ const url=`https://venmo.com/?txn=pay&recipients=${VENMO_USER}&amount=${c.total.toFixed(2)}`;
+ // One click: send the payment details in the background first, so the
+ // payment is recorded even if you close the Venmo tab quickly.
+ submitDetailsInBackground(name,sel,c,"Venmo");
+ recordPayment(name,sel,c,"Venmo");
+ $("formNote").textContent="Your payment details were sent automatically.";
+ window.open(url,"_blank");
+};
+// "Already paid" and "Pay in person": send the payment details in the
+// background (so the payment is recorded) without opening Venmo.
+function recordOnlyHandler(method){
+ return ()=>{
+  const c=calc(); if(c.items<=0){$("payErr").textContent="Pick at least one item first.";return}
+  const name=$("name").value.trim(); if(!name){$("nameErr").textContent="Please enter your name.";$("name").focus();return}
+  $("nameErr").textContent=""; $("payErr").textContent="";
+  const sel=pickedItems();
+  submitDetailsInBackground(name,sel,c,method);
+  recordPayment(name,sel,c,method);
+  $("formNote").textContent="Done — your payment details were sent.";
+ };
+}
+$("alreadyPaidBtn").onclick=recordOnlyHandler("already paid");
+$("inPersonBtn").onclick=recordOnlyHandler("will pay in person");
+$("name").addEventListener("input",()=>{$("nameErr").textContent=""});
+render();
+</script></body></html>
