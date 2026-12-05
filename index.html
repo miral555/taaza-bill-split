@@ -83,7 +83,7 @@ const ITEMS = [
 ];
 const picks = {}; ITEMS.forEach(i=>picks[i.id]=0);
 const paidQty = {}; ITEMS.forEach(i=>paidQty[i.id]=0);
-let paid = []; // {key,name,items:[{name,qty,cat}],amount}
+let paid = [{key:"brian",name:"Brian",items:[{name:"Chic Lollipop",qty:1,cat:"food",price:10.00},{name:"Butter Naan",qty:1,cat:"food",price:3.00},{name:"1947",qty:1,cat:"drink",price:4.00}],amount:18.15,method:"Venmo"}]; // {key,name,items:[{name,qty,cat}],amount}
 // Base paid entries baked in from form responses (Muse updates this as payments land)
 paid.forEach(p=>p.items.forEach(x=>{const it=ITEMS.find(i=>i.name===x.name); if(it) paidQty[it.id]+=x.qty;}));
 const $=id=>document.getElementById(id), money=n=>"$"+n.toFixed(2), cents=n=>Math.round(n*100)/100;
